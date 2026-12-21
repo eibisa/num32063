@@ -1,4 +1,4 @@
-﻿function hasClass(el, cls) {
+function hasClass(el, cls) {
   return el.className && new RegExp('(\\s|^)' +    cls + '(\\s|$)').test(el.className);
 }
 
@@ -43,11 +43,6 @@ class SearchLayer extends ol.control.Control {
     const select = new ol.interaction.Select({
       layers: [options.layer],
       condition: ol.events.condition.never,
-			
-			
-			
-			
-
 
 // =========================================================================
       // SOLUCIÓN: Forzar el texto original enmarcado en un recuadro limpio
@@ -149,35 +144,6 @@ style: function(feature, resolution) { // <-- CORREGIDO: Añadido resolution
 
       // =========================================================================
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-			
-			
-			
 			/*
 			
 			// =========================================================================
@@ -204,48 +170,6 @@ style: function(feature, resolution) { // <-- CORREGIDO: Añadido resolution
     if (map) {
       map.addInteraction(select);
     }
-/*
-    // Elementos del Control HTML
-    const button = document.createElement('button');
-    button.type = 'button';
-
-    const form = document.createElement('form');
-    form.setAttribute('id', 'ol-search-form');
-    const defaultFormClass = ['search-layer-input-search'];
-    if (optOptions.collapsed) {
-      defaultFormClass.push('search-layer-collapsed');
-    }
-    form.setAttribute('class', defaultFormClass.join(' '));
-
-    // Crear los 3 selectores
-    const selParroquia = document.createElement('select');
-    const selVia = document.createElement('select');
-    const selNumero = document.createElement('select');
-
-    selParroquia.innerHTML = '<option value="">Parroquia...</option>';
-    selParroquia.add(new Option("TODAS LAS PARROQUIAS", "TODAS"));
-
-    selVia.innerHTML = '<option value="">Vía...</option>';
-    selNumero.innerHTML = '<option value="">Nº...</option>';
-
-    form.appendChild(selParroquia);
-    form.appendChild(selVia);
-    form.appendChild(selNumero);
-    
-    // --- NUEVA BÚSQUEDA POR REFERENCIA CATASTRAL ---
-    const inputRC = document.createElement('input');
-    inputRC.type = 'text';
-    inputRC.id = 'search-rc';
-    inputRC.placeholder = 'Buscar Ref. Catastral...';
-    inputRC.style.width = '100%';
-    inputRC.style.marginTop = '6px';
-    form.appendChild(inputRC);
-
-    const element = document.createElement('div');
-    element.className = 'search-layer ol-unselectable ol-control';
-    element.appendChild(button);
-    element.appendChild(form); */
-    
     
     // Elementos del Control HTML
     const button = document.createElement('button');
@@ -320,19 +244,24 @@ style: function(feature, resolution) { // <-- CORREGIDO: Añadido resolution
     this.map = map;
     this.tree = {}; 
     this.currentSortedList = [];
-    let isRestoring = false; // <-- NUEVA BANDERA DE CONTROL
+    let isRestoring = false; // <-- BANDERA DE CONTROL
+    let horseyInicializado = false; // <-- EVITAR DUPLICAR HORSEY
+    let ultimoTotalFeatures = -1; // <-- EVITAR RECONSTRUCCIONES INNECESARIAS
 
     // --- MOTOR HORSEY PARA REFERENCIA CATASTRAL ---
     const inicializarHorseyRC = () => {
+      if (horseyInicializado) return;
+      const features = source.getFeatures();
+      if (features.length === 0) return;
+
+      horseyInicializado = true;
+
       // Auto-detección inteligente del nombre de columna (REFCAT, refcat, Refcat...)
       let columnaCatastro = 'REFCAT';
-      const features = source.getFeatures();
-      if (features.length > 0) {
-        const props = features[0].getProperties();
-        const claves = Object.keys(props);
-        const claveEncontrada = claves.find(k => k.toLowerCase() === 'refcat' || k.toLowerCase() === 'rc');
-        if (claveEncontrada) columnaCatastro = claveEncontrada;
-      }
+      const props = features[0].getProperties();
+      const claves = Object.keys(props);
+      const claveEncontrada = claves.find(k => k.toLowerCase() === 'refcat' || k.toLowerCase() === 'rc');
+      if (claveEncontrada) columnaCatastro = claveEncontrada;
 
       horsey(inputRC, {
         source: [{
@@ -390,34 +319,6 @@ style: function(feature, resolution) { // <-- CORREGIDO: Añadido resolution
     button.addEventListener('click', toggleHideShowInput, false);
 
     // --- LÓGICA DEL ÁRBOL JERÁRQUICO (PARROQUIAS Y VÍAS) ---
-    //******************************************** MODIFICADO 03/07/2026
-/*    const buildTree = () => {
-      const features = source.getFeatures();
-      this.tree = {};
-
-      features.forEach(f => {
-        const props = f.getProperties();
-        const parroquia = props.EibCcl_Callejero_eibEntAgp || "Otras";
-        const via = (props.EibCcl_Callejero_eibTipVia || "") + "/ " + (props.EibCcl_Callejero_eibNomVia || "Sin nombre");
-        const numero = (props.ENA_N1_00 || "") + (props.ENA_L1_00 || "");
-
-        if (!this.tree[parroquia]) this.tree[parroquia] = {};
-        if (!this.tree[parroquia][via]) this.tree[parroquia][via] = [];
-        
-        this.tree[parroquia][via].push({
-          num: numero || "S/N",
-          feature: f
-        });
-      });
-
-      selParroquia.innerHTML = '<option value="">Parroquia...</option>';
-      selParroquia.add(new Option("TODAS LAS PARROQUIAS", "TODAS"));
-      Object.keys(this.tree).sort().forEach(p => {
-        selParroquia.add(new Option(p, p));
-      });
-    };*/
-    //******************************************** MODIFICADO 03/07/2026
-
 const buildTree = () => {
   const features = source.getFeatures();
   
@@ -472,81 +373,28 @@ const buildTree = () => {
   }
 };
 
-
-
-
-
-
-
-    if (source.getState() === 'ready') buildTree();
-    source.on('change', () => {
-      if (source.getState() === 'ready') buildTree();
-    });
-
-    // Eventos de interacción de los selectores
-/*    selParroquia.onchange = () => {
-    	inputRC.value = '';
-      selVia.innerHTML = '<option value="">Vía...</option>';
-      selNumero.innerHTML = '<option value="">Nº...</option>';
-      
-      const p = selParroquia.value;
-      if (!p) return;
-
-      let viasDisponibles = [];
-      if (p === "TODAS") {
-        Object.keys(this.tree).forEach(parroquiaKey => {
-          Object.keys(this.tree[parroquiaKey]).forEach(viaKey => {
-            if (!viasDisponibles.includes(viaKey)) {
-              viasDisponibles.push(viaKey);
-            }
-          });
-        });
-      } else if (this.tree[p]) {
-        viasDisponibles = Object.keys(this.tree[p]);
-      }
-
-      viasDisponibles.sort().forEach(v => {
-        selVia.add(new Option(v, v));
-      });
+    const onSourceChange = () => {
+      if (source.getState() !== 'ready' || isRestoring) return;
+      const total = source.getFeatures().length;
+      if (total === ultimoTotalFeatures) return;
+      ultimoTotalFeatures = total;
+      buildTree();
     };
 
-    selVia.onchange = () => {
-      selNumero.innerHTML = '<option value="">Nº...</option>';
-      const p = selParroquia.value;
-      const v = selVia.value;
-      
-      if (!v) return;
-
-      let numerosAcumulados = [];
-      if (p === "TODAS") {
-        Object.keys(this.tree).forEach(parroquiaKey => {
-          if (this.tree[parroquiaKey][v]) {
-            numerosAcumulados = numerosAcumulados.concat(this.tree[parroquiaKey][v]);
-          }
-        });
-      } else if (p && this.tree[p] && this.tree[p][v]) {
-        numerosAcumulados = this.tree[p][v];
-      }
-
-      if (numerosAcumulados.length > 0) {
-        const sortedNums = numerosAcumulados.sort((a, b) => 
-          a.num.toString().localeCompare(b.num.toString(), undefined, {numeric: true})
-        );
-        
-        this.currentSortedList = sortedNums; 
-        sortedNums.forEach((item, index) => {
-          selNumero.add(new Option(item.num, index));
-        });
-      }
-    };*/
+    if (source.getState() === 'ready') {
+      ultimoTotalFeatures = source.getFeatures().length;
+      buildTree();
+    }
+    source.on('change', onSourceChange);
 
 selParroquia.onchange = () => {
-  // Si estamos restaurando el árbol automáticamente, no reseteamos los inputs
+  // Si estamos restaurando el árbol automáticamente, no reseteamos inputRC
   if (!isRestoring) {
     inputRC.value = '';
-    selVia.innerHTML = '<option value="">Vía...</option>';
-    selNumero.innerHTML = '<option value="">Nº...</option>';
   }
+  // Vaciamos siempre antes de repoblar para evitar duplicados
+  selVia.innerHTML = '<option value="">Vía...</option>';
+  selNumero.innerHTML = '<option value="">Nº...</option>';
   
   const p = selParroquia.value;
   if (!p) return;
@@ -568,9 +416,8 @@ selParroquia.onchange = () => {
 };
 
 selVia.onchange = () => {
-  if (!isRestoring) {
-    selNumero.innerHTML = '<option value="">Nº...</option>';
-  }
+  // Vaciamos siempre antes de repoblar para evitar duplicados
+  selNumero.innerHTML = '<option value="">Nº...</option>';
   
   const p = selParroquia.value;
   const v = selVia.value;
